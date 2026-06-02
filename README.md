@@ -1,12 +1,23 @@
 # ⚕ BMI Calculator Pro
 
-A sleek, modern **Body Mass Index (BMI) Calculator** built with Python and Tkinter, featuring a premium dark UI, animated gauge, trend charts, and personalised health insights.
+A sleek, modern **Body Mass Index (BMI) Calculator** with a premium dark UI, animated gauge, trend charts, and personalised health insights — available as both a **web app** and a **desktop app**.
+
+[![Live Demo](https://img.shields.io/badge/🌐%20Live%20Demo-bmi--kp.vercel.app-6366F1?style=for-the-badge)](https://bmi-kp.vercel.app/)
 
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)
 ![Tkinter](https://img.shields.io/badge/GUI-Tkinter-informational?style=flat-square)
 ![Matplotlib](https://img.shields.io/badge/Charts-Matplotlib-orange?style=flat-square&logo=matplotlib)
 ![SQLite](https://img.shields.io/badge/Database-SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white)
+![Vercel](https://img.shields.io/badge/Deployed%20on-Vercel-black?style=flat-square&logo=vercel)
 ![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
+
+---
+
+## 🌐 Live Demo
+
+👉 **[https://bmi-kp.vercel.app/](https://bmi-kp.vercel.app/)**
+
+> Try it instantly in your browser — no installation needed!
 
 ---
 
@@ -47,8 +58,8 @@ A sleek, modern **Body Mass Index (BMI) Calculator** built with Python and Tkint
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/YOUR_USERNAME/bmi-calculator-pro.git
-   cd bmi-calculator-pro
+   git clone https://github.com/KARANSINH-BAPU/BMI-CALCULATOR.git
+   cd BMI-CALCULATOR
    ```
 
 2. **Install dependencies**
@@ -139,6 +150,9 @@ This project is licensed under the **MIT License** — see the [LICENSE](LICENSE
 ## 👤 Author
 
 Made with ❤️ using Python & Tkinter.
+
+🔗 GitHub: [KARANSINH-BAPU](https://github.com/KARANSINH-BAPU)
+🌐 Live App: [bmi-kp.vercel.app](https://bmi-kp.vercel.app/)
 
 ---
 
