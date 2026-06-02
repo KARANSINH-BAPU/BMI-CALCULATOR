@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BMI Calculator Pro — Track · Analyse · Improve</title>
+  <meta name="description" content="A modern BMI Calculator with trend tracking, health insights, multi-user profiles, and beautiful dark UI." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <style>
+    /* ═══════════════════════════════ RESET & TOKENS ═══════════════════════════════ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #080C14;
+      --surface:  #0F1929;
+      --card:     #111827;
+      --card2:    #1A2235;
+      --accent:   #6366F1;
+      --accent2:  #8B5CF6;
+      --text:     #F1F5F9;
+      --sub:      #8896A4;
+      --muted:    #3D4F6B;
+      --border:   #1E2D42;
+      --blue:     #60A5FA;
+      --green:    #34D399;
+      --amber:    #FBBF24;
+      --red:      #F87171;
+      --radius:   14px;
+      --radius-sm:8px;
+      --shadow:   0 4px 32px rgba(0,0,0,.45);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    /* ═══════════════════════════════ SCROLLBAR ═══════════════════════════════ */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--card); }
+    ::-webkit-scrollbar-thumb { background: var(--muted); border-radius: 99px; }
+
+    /* ═══════════════════════════════ HEADER ═══════════════════════════════ */
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 0 28px;
+      height: 62px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(12px);
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .header-icon {
+      font-size: 22px;
+      filter: drop-shadow(0 0 8px var(--accent));
+    }
+
+    .header-titles h1 {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -.3px;
+    }
+
+    .header-titles p {
+      font-size: 11px;
+      color: var(--sub);
+      font-weight: 400;
+    }
+
+    .header-badge {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 14px;
+      font-size: 12px;
+      color: var(--sub);
+    }
+
+    /* ═══════════════════════════════ LAYOUT ═══════════════════════════════ */
+    .layout {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 18px;
+      padding: 18px 20px;
+      max-width: 1280px;
+      margin: 0 auto;
+      min-height: calc(100vh - 62px);
+    }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    /* ═══════════════════════════════ CARD ═══════════════════════════════ */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+    }
+
+    /* ═══════════════════════════════ LEFT PANEL ═══════════════════════════════ */
+    .left-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .section-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.4px;
+      color: var(--sub);
+      text-transform: uppercase;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* Form fields */
+    .field { margin-bottom: 14px; }
+
+    .field label {
+      display: block;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--sub);
+      margin-bottom: 6px;
+    }
+
+    .input-wrap {
+      display: flex;
+      align-items: center;
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      transition: border-color .2s, box-shadow .2s;
+      overflow: hidden;
+    }
+
+    .input-wrap:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(99,102,241,.15);
+    }
+
+    .input-wrap input, .input-wrap select {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 500;
+      padding: 11px 14px;
+    }
+
+    .input-wrap select option { background: var(--card2); }
+
+    .input-unit {
+      padding: 0 12px;
+      font-size: 12px;
+      color: var(--sub);
+      font-weight: 500;
+      border-left: 1px solid var(--border);
+      height: 100%;
+      display: flex;
+      align-items: center;
+      min-height: 42px;
+    }
+
+    /* Unit toggle */
+    .unit-toggle {
+      display: flex;
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .unit-btn {
+      flex: 1;
+      padding: 9px;
+      border: none;
+      background: transparent;
+      color: var(--sub);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .2s, color .2s;
+    }
+
+    .unit-btn.active {
+      background: var(--accent);
+      color: white;
+    }
+
+    /* Calculate button */
+    .calc-btn {
+      width: 100%;
+      padding: 13px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border: none;
+      border-radius: var(--radius-sm);
+      color: white;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity .2s, transform .1s, box-shadow .2s;
+      box-shadow: 0 4px 20px rgba(99,102,241,.35);
+      letter-spacing: .3px;
+    }
+
+    .calc-btn:hover {
+      opacity: .92;
+      box-shadow: 0 6px 28px rgba(99,102,241,.5);
+      transform: translateY(-1px);
+    }
+
+    .calc-btn:active { transform: translateY(0); }
+
+    /* BMI Scale */
+    .scale-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+
+    .scale-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--sub);
+    }
+
+    .scale-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* ═══════════════════════════════ RIGHT PANEL ═══════════════════════════════ */
+    .right-panel { display: flex; flex-direction: column; gap: 14px; }
+
+    /* Result bar */
+    .result-bar {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 20px;
+      align-items: center;
+    }
+
+    @media (max-width: 700px) {
+      .result-bar { grid-template-columns: 1fr; }
+      .gauge-wrap { display: none; }
+    }
+
+    .bmi-display { display: flex; flex-direction: column; }
+
+    .bmi-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.4px;
+      color: var(--sub);
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+
+    .bmi-number {
+      font-size: 64px;
+      font-weight: 800;
+      line-height: 1;
+      color: var(--accent);
+      transition: color .4s;
+      letter-spacing: -3px;
+    }
+
+    .bmi-cat {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+      transition: color .4s;
+      margin-top: 6px;
+    }
+
+    .bmi-tip {
+      font-size: 12px;
+      color: var(--sub);
+      margin-top: 4px;
+      max-width: 340px;
+      line-height: 1.6;
+    }
+
+    /* Stat mini-cards */
+    .stat-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .stat-card {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      min-width: 130px;
+    }
+
+    .stat-card-label {
+      font-size: 10px;
+      color: var(--sub);
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .stat-card-val {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-top: 3px;
+      transition: color .4s;
+    }
+
+    /* Gauge */
+    .gauge-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+
+    #gaugeCanvas { display: block; }
+
+    .gauge-legend {
+      display: flex;
+      gap: 8px;
+    }
+
+    .gauge-legend-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .gauge-legend-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .gauge-legend-txt {
+      font-size: 9px;
+      color: var(--sub);
+    }
+
+    /* ═══════════════════════════════ TABS ═══════════════════════════════ */
+    .tabs-wrapper { flex: 1; display: flex; flex-direction: column; }
+
+    .tab-bar {
+      display: flex;
+      background: var(--card2);
+      border-radius: var(--radius) var(--radius) 0 0;
+      border: 1px solid var(--border);
+      border-bottom: none;
+      overflow: hidden;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 12px 8px;
+      border: none;
+      background: transparent;
+      color: var(--sub);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .2s, color .2s;
+      border-bottom: 2px solid transparent;
+    }
+
+    .tab-btn.active {
+      background: var(--card);
+      color: var(--text);
+      border-bottom-color: var(--accent);
+    }
+
+    .tab-content {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-top: none;
+      border-radius: 0 0 var(--radius) var(--radius);
+      flex: 1;
+      min-height: 280px;
+      display: none;
+      padding: 16px;
+    }
+
+    .tab-content.active { display: block; }
+
+    /* ═══════════════════════════════ HISTORY TABLE ═══════════════════════════════ */
+    .history-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 200px;
+      color: var(--sub);
+      font-size: 13px;
+      gap: 8px;
+    }
+
+    .history-empty .empty-icon { font-size: 36px; opacity: .4; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    thead th {
+      text-align: left;
+      padding: 10px 14px;
+      background: var(--card2);
+      color: var(--sub);
+      font-weight: 600;
+      font-size: 11px;
+      letter-spacing: .5px;
+      text-transform: uppercase;
+    }
+
+    thead th:first-child { border-radius: 8px 0 0 8px; }
+    thead th:last-child  { border-radius: 0 8px 8px 0; }
+
+    tbody tr { transition: background .15s; }
+
+    tbody tr:nth-child(even) { background: rgba(26,34,53,.5); }
+
+    tbody tr:hover { background: rgba(99,102,241,.08); }
+
+    tbody td {
+      padding: 10px 14px;
+      color: var(--text);
+      border-bottom: 1px solid rgba(30,45,66,.5);
+      text-align: left;
+    }
+
+    .cat-badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    /* ═══════════════════════════════ CHART ═══════════════════════════════ */
+    .chart-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 200px;
+      color: var(--sub);
+      font-size: 13px;
+      gap: 8px;
+    }
+
+    .chart-container { position: relative; height: 260px; }
+
+    /* ═══════════════════════════════ INSIGHTS ═══════════════════════════════ */
+    .insights-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 200px;
+      color: var(--sub);
+      font-size: 13px;
+      gap: 8px;
+    }
+
+    .insights-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .insight-card {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+    }
+
+    .insight-card-icon { font-size: 20px; margin-bottom: 4px; }
+    .insight-card-label { font-size: 10px; color: var(--sub); font-weight: 500; }
+    .insight-card-val { font-size: 15px; font-weight: 700; color: var(--text); margin-top: 2px; }
+
+    .tips-list { display: flex; flex-direction: column; gap: 8px; }
+
+    .tip-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      font-size: 13px;
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .tip-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+
+    /* ═══════════════════════════════ TOAST ═══════════════════════════════ */
+    .toast {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: var(--radius-sm);
+      padding: 14px 20px;
+      font-size: 13px;
+      color: var(--text);
+      box-shadow: var(--shadow);
+      z-index: 999;
+      transform: translateY(20px);
+      opacity: 0;
+      transition: transform .3s, opacity .3s;
+      max-width: 300px;
+    }
+
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast-title { font-weight: 700; margin-bottom: 2px; }
+    .toast-body  { color: var(--sub); font-size: 12px; }
+
+    /* ═══════════════════════════════ ANIMATIONS ═══════════════════════════════ */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .fade-in { animation: fadeIn .35s ease forwards; }
+
+    @keyframes pulse-glow {
+      0%, 100% { box-shadow: 0 4px 20px rgba(99,102,241,.35); }
+      50%       { box-shadow: 0 6px 32px rgba(99,102,241,.6); }
+    }
+
+    .calc-btn:not(:hover) { animation: pulse-glow 3s ease-in-out infinite; }
+
+    /* ═══════════════════════════════ FOOTER ═══════════════════════════════ */
+    footer {
+      text-align: center;
+      padding: 20px;
+      color: var(--muted);
+      font-size: 11px;
+      border-top: 1px solid var(--border);
+      margin-top: 10px;
+    }
+
+    footer a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+
+<body>
+
+<!-- ═══════════════════ HEADER ═══════════════════ -->
+<header>
+  <div class="header-left">
+    <span class="header-icon">⚕</span>
+    <div class="header-titles">
+      <h1>BMI Calculator Pro</h1>
+      <p>Track · Analyse · Improve</p>
+    </div>
+  </div>
+  <div class="header-badge" id="dateBadge">📅 —</div>
+</header>
+
+<!-- ═══════════════════ MAIN LAYOUT ═══════════════════ -->
+<div class="layout">
+
+  <!-- ─────────── LEFT PANEL ─────────── -->
+  <aside class="left-panel">
+
+    <div class="card">
+      <div class="section-label">Enter Details</div>
+
+      <!-- User name -->
+      <div class="field">
+        <label for="userName">User Profile</label>
+        <div class="input-wrap">
+          <input id="userName" type="text" placeholder="e.g. Alex" autocomplete="off" list="userList" />
+          <datalist id="userList"></datalist>
+        </div>
+      </div>
+
+      <!-- Unit toggle -->
+      <div class="field">
+        <label>Unit System</label>
+        <div class="unit-toggle">
+          <button class="unit-btn active" id="btnMetric"   onclick="setUnit('metric')">Metric</button>
+          <button class="unit-btn"        id="btnImperial" onclick="setUnit('imperial')">Imperial</button>
+        </div>
+      </div>
+
+      <!-- Weight -->
+      <div class="field">
+        <label for="weightInput">Weight</label>
+        <div class="input-wrap">
+          <input id="weightInput" type="number" step="0.1" min="1" max="700" placeholder="70" />
+          <span class="input-unit" id="weightUnit">kg</span>
+        </div>
+      </div>
+
+      <!-- Height -->
+      <div class="field">
+        <label for="heightInput">Height</label>
+        <div class="input-wrap">
+          <input id="heightInput" type="number" step="0.1" min="50" max="300" placeholder="175" />
+          <span class="input-unit" id="heightUnit">cm</span>
+        </div>
+      </div>
+
+      <button class="calc-btn" onclick="calculate()">⚡ Calculate BMI</button>
+    </div>
+
+    <!-- BMI Scale -->
+    <div class="card">
+      <div class="section-label">BMI Scale</div>
+      <ul class="scale-list">
+        <li class="scale-item"><span class="scale-dot" style="background:var(--blue)"></span><span>&lt; 18.5 — Underweight</span></li>
+        <li class="scale-item"><span class="scale-dot" style="background:var(--green)"></span><span>18.5 – 24.9 — Normal Weight</span></li>
+        <li class="scale-item"><span class="scale-dot" style="background:var(--amber)"></span><span>25.0 – 29.9 — Overweight</span></li>
+        <li class="scale-item"><span class="scale-dot" style="background:var(--red)"></span><span>≥ 30.0 — Obese</span></li>
+      </ul>
+    </div>
+
+  </aside>
+
+  <!-- ─────────── RIGHT PANEL ─────────── -->
+  <main class="right-panel">
+
+    <!-- Result bar -->
+    <div class="card result-bar">
+
+      <div class="bmi-display">
+        <span class="bmi-label">Your BMI</span>
+        <div class="bmi-number" id="bmiNumber">—</div>
+        <div class="bmi-cat"   id="bmiCat">Enter values to calculate</div>
+        <div class="bmi-tip"   id="bmiTip"></div>
+      </div>
+
+      <div class="stat-cards">
+        <div class="stat-card">
+          <div class="stat-card-label">⚖️ Weight</div>
+          <div class="stat-card-val" id="statWeight">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-label">📏 Height</div>
+          <div class="stat-card-val" id="statHeight">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-label">🕐 Last Entry</div>
+          <div class="stat-card-val" id="statTime">—</div>
+        </div>
+      </div>
+
+      <div class="gauge-wrap">
+        <canvas id="gaugeCanvas" width="200" height="120"></canvas>
+        <div class="gauge-legend">
+          <div class="gauge-legend-item"><div class="gauge-legend-dot" style="background:var(--blue)"></div><span class="gauge-legend-txt">Under</span></div>
+          <div class="gauge-legend-item"><div class="gauge-legend-dot" style="background:var(--green)"></div><span class="gauge-legend-txt">Normal</span></div>
+          <div class="gauge-legend-item"><div class="gauge-legend-dot" style="background:var(--amber)"></div><span class="gauge-legend-txt">Over</span></div>
+          <div class="gauge-legend-item"><div class="gauge-legend-dot" style="background:var(--red)"></div><span class="gauge-legend-txt">Obese</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs-wrapper">
+      <div class="tab-bar">
+        <button class="tab-btn active" onclick="switchTab('history')">📋 History</button>
+        <button class="tab-btn"        onclick="switchTab('trend')">📈 BMI Trend</button>
+        <button class="tab-btn"        onclick="switchTab('insights')">💡 Insights</button>
+      </div>
+
+      <!-- History Tab -->
+      <div class="tab-content active" id="tab-history">
+        <div id="historyBody">
+          <div class="history-empty"><span class="empty-icon">📋</span>No records yet. Calculate your BMI to start tracking.</div>
+        </div>
+      </div>
+
+      <!-- Trend Tab -->
+      <div class="tab-content" id="tab-trend">
+        <div id="trendBody">
+          <div class="chart-empty"><span class="empty-icon">📈</span>Need at least 2 records to show the trend.</div>
+        </div>
+      </div>
+
+      <!-- Insights Tab -->
+      <div class="tab-content" id="tab-insights">
+        <div id="insightsBody">
+          <div class="insights-empty"><span class="empty-icon">💡</span>Calculate your BMI to see personalised insights.</div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<footer>
+  BMI Calculator Pro &nbsp;·&nbsp; Data stored locally in your browser &nbsp;·&nbsp;
+  <a href="https://github.com/YOUR_USERNAME/bmi-calculator-pro" target="_blank">View on GitHub</a> &nbsp;·&nbsp;
+  Not medical advice — consult a healthcare professional.
+</footer>
+
+<!-- Toast notification -->
+<div class="toast" id="toast">
+  <div class="toast-title" id="toastTitle"></div>
+  <div class="toast-body"  id="toastBody"></div>
+</div>
+
+<!-- ═══════════════════ JAVASCRIPT ═══════════════════ -->
+<script>
+/* ─── State ──────────────────────────────────────────────────────── */
+let unit        = 'metric';
+let activeTab   = 'history';
+let gaugeAngle  = 180;
+let gaugeTarget = 180;
+let gaugeRAF    = null;
+let trendChart  = null;
+let lastBMI     = null;
+let lastWeight  = null;
+let lastHeight  = null;
+
+/* ─── Colours ────────────────────────────────────────────────────── */
+const COLOR = {
+  blue:  '#60A5FA', green: '#34D399',
+  amber: '#FBBF24', red:   '#F87171',
+  accent:'#6366F1', accent2:'#8B5CF6',
+  bg:    '#080C14', card:  '#111827',
+  card2: '#1A2235', border:'#1E2D42',
+  sub:   '#8896A4', text:  '#F1F5F9',
+};
+
+const CAT_COLOR = {
+  'Underweight': COLOR.blue,
+  'Normal Weight': COLOR.green,
+  'Overweight': COLOR.amber,
+  'Obese': COLOR.red,
+};
+
+const CAT_BG = {
+  'Underweight': 'rgba(96,165,250,.12)',
+  'Normal Weight': 'rgba(52,211,153,.12)',
+  'Overweight': 'rgba(251,191,36,.12)',
+  'Obese': 'rgba(248,113,113,.12)',
+};
+
+/* ─── Init ───────────────────────────────────────────────────────── */
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('dateBadge').textContent =
+    '📅 ' + new Date().toLocaleDateString('en-US', { month:'long', day:'numeric', year:'numeric' });
+  drawGauge(null);
+  loadUserList();
+});
+
+/* ─── Storage ────────────────────────────────────────────────────── */
+function storageKey(name) { return `bmi_records_${name.toLowerCase().trim()}`; }
+
+function getRecords(name) {
+  try { return JSON.parse(localStorage.getItem(storageKey(name))) || []; }
+  catch { return []; }
+}
+
+function saveRecord(name, rec) {
+  const recs = getRecords(name);
+  recs.push(rec);
+  localStorage.setItem(storageKey(name), JSON.stringify(recs));
+}
+
+function getAllUsers() {
+  const users = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k.startsWith('bmi_records_')) users.push(k.replace('bmi_records_', ''));
+  }
+  return users.sort();
+}
+
+function loadUserList() {
+  const dl = document.getElementById('userList');
+  dl.innerHTML = '';
+  getAllUsers().forEach(u => {
+    const opt = document.createElement('option');
+    opt.value = u.charAt(0).toUpperCase() + u.slice(1);
+    dl.appendChild(opt);
+  });
+}
+
+/* ─── Unit Toggle ────────────────────────────────────────────────── */
+function setUnit(u) {
+  unit = u;
+  document.getElementById('btnMetric').classList.toggle('active', u === 'metric');
+  document.getElementById('btnImperial').classList.toggle('active', u === 'imperial');
+  document.getElementById('weightUnit').textContent = u === 'metric' ? 'kg' : 'lbs';
+  document.getElementById('heightUnit').textContent = u === 'metric' ? 'cm' : 'in';
+}
+
+/* ─── BMI Logic ──────────────────────────────────────────────────── */
+function calcBMI(wKg, hCm) {
+  return Math.round((wKg / ((hCm / 100) ** 2)) * 10) / 10;
+}
+
+function categorize(bmi) {
+  if (bmi < 18.5) return 'Underweight';
+  if (bmi < 25)   return 'Normal Weight';
+  if (bmi < 30)   return 'Overweight';
+  return 'Obese';
+}
+
+const TIPS = {
+  'Underweight':   'Consider a nutrient-rich diet and consult a dietitian for a personalised plan.',
+  'Normal Weight': 'Great job! Keep up your healthy habits — exercise regularly and eat balanced meals.',
+  'Overweight':    'Try incorporating regular cardio, strength training, and a calorie-conscious diet.',
+  'Obese':         'Please consult a healthcare professional for a safe and structured weight-loss plan.',
+};
+const ICONS = { 'Underweight':'💙', 'Normal Weight':'✅', 'Overweight':'⚠️', 'Obese':'🚨' };
+
+/* ─── Calculate ──────────────────────────────────────────────────── */
+function calculate() {
+  const name = document.getElementById('userName').value.trim();
+  if (!name) { showToast('Missing Name', 'Please enter a user name.', '#F87171'); return; }
+
+  let w = parseFloat(document.getElementById('weightInput').value);
+  let h = parseFloat(document.getElementById('heightInput').value);
+
+  if (isNaN(w) || isNaN(h)) { showToast('Invalid Input', 'Weight and height must be numbers.', '#F87171'); return; }
+
+  if (unit === 'imperial') { w *= 0.453592; h *= 2.54; }
+
+  if (w < 1 || w > 500)  { showToast('Invalid Weight', 'Weight must be 1–500 kg.', '#F87171'); return; }
+  if (h < 50 || h > 300) { showToast('Invalid Height', 'Height must be 50–300 cm.', '#F87171'); return; }
+
+  const bmi = calcBMI(w, h);
+  const cat = categorize(bmi);
+  const col = CAT_COLOR[cat];
+
+  lastBMI    = bmi;
+  lastWeight = w;
+  lastHeight = h;
+
+  /* Update result display */
+  const bmiEl = document.getElementById('bmiNumber');
+  bmiEl.textContent = bmi;
+  bmiEl.style.color = col;
+  bmiEl.classList.remove('fade-in'); void bmiEl.offsetWidth; bmiEl.classList.add('fade-in');
+
+  document.getElementById('bmiCat').textContent = cat;
+  document.getElementById('bmiCat').style.color  = col;
+  document.getElementById('bmiTip').textContent  = ICONS[cat] + '  ' + TIPS[cat];
+
+  /* Stat cards */
+  const wDisp = unit === 'imperial' ? `${(w/0.453592).toFixed(1)} lbs` : `${w.toFixed(1)} kg`;
+  const hDisp = unit === 'imperial' ? `${(h/2.54).toFixed(1)} in`  : `${h.toFixed(1)} cm`;
+  const now   = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+  document.getElementById('statWeight').textContent = wDisp;
+  document.getElementById('statHeight').textContent = hDisp;
+  document.getElementById('statTime').textContent   = now;
+  document.getElementById('statWeight').style.color = col;
+  document.getElementById('statHeight').style.color = col;
+
+  /* Animate gauge */
+  animateGauge(bmi);
+
+  /* Save & reload */
+  const rec = {
+    weight: +w.toFixed(1), height: +h.toFixed(1),
+    bmi, cat,
+    date: new Date().toLocaleString('en-GB', { day:'2-digit', month:'short', year:'numeric',
+                                               hour:'2-digit', minute:'2-digit' })
+  };
+  saveRecord(name, rec);
+  loadUserList();
+
+  const history = getRecords(name);
+  renderHistory(history);
+  renderTrend(history);
+  renderInsights(bmi, cat, w, h, history);
+
+  switchTab('insights');
+  showToast(`BMI: ${bmi}`, `${cat} — ${ICONS[cat]}`, col);
+}
+
+/* ─── Gauge ──────────────────────────────────────────────────────── */
+function drawGauge(bmiValue) {
+  const canvas = document.getElementById('gaugeCanvas');
+  const ctx    = canvas.getContext('2d');
+  const cx = 100, cy = 108, R = 82, lineW = 20;
+  ctx.clearRect(0, 0, 200, 120);
+
+  const segs = [
+    { start: Math.PI, end: Math.PI * 1.25, color: COLOR.blue  },
+    { start: Math.PI * 1.25, end: Math.PI * 1.5,  color: COLOR.green },
+    { start: Math.PI * 1.5,  end: Math.PI * 1.75, color: COLOR.amber },
+    { start: Math.PI * 1.75, end: Math.PI * 2,    color: COLOR.red   },
+  ];
+
+  segs.forEach(s => {
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, s.start, s.end);
+    ctx.strokeStyle = s.color;
+    ctx.lineWidth   = lineW;
+    ctx.lineCap     = 'butt';
+    ctx.stroke();
+  });
+
+  /* Needle */
+  const angle = (gaugeAngle * Math.PI) / 180;
+  const nx    = cx + (R - 10) * Math.cos(angle);
+  const ny    = cy - (R - 10) * Math.sin(angle);
+
+  /* Shadow */
+  ctx.beginPath();
+  ctx.moveTo(cx + 1, cy + 1);
+  ctx.lineTo(nx + 1, ny + 1);
+  ctx.strokeStyle = 'rgba(0,0,0,.5)';
+  ctx.lineWidth   = 3;
+  ctx.lineCap     = 'round';
+  ctx.stroke();
+
+  /* Needle line */
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(nx, ny);
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.lineWidth   = 3;
+  ctx.lineCap     = 'round';
+  ctx.stroke();
+
+  /* Hub */
+  ctx.beginPath();
+  ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+  ctx.fillStyle = COLOR.card2;
+  ctx.fill();
+  ctx.strokeStyle = COLOR.border;
+  ctx.lineWidth   = 2;
+  ctx.stroke();
+
+  /* BMI text above arc */
+  if (bmiValue !== null) {
+    ctx.fillStyle   = COLOR.text;
+    ctx.font        = 'bold 13px Inter, sans-serif';
+    ctx.textAlign   = 'center';
+    ctx.fillText(String(bmiValue), cx, cy - R - 8);
+  }
+}
+
+function animateGauge(bmiValue) {
+  const clamped = Math.max(10, Math.min(bmiValue, 40));
+  gaugeTarget   = 180 - ((clamped - 10) / 30) * 180;
+  if (gaugeRAF) cancelAnimationFrame(gaugeRAF);
+
+  function step() {
+    const diff = gaugeTarget - gaugeAngle;
+    if (Math.abs(diff) < 0.5) { gaugeAngle = gaugeTarget; drawGauge(bmiValue); return; }
+    gaugeAngle += diff * 0.12;
+    drawGauge(bmiValue);
+    gaugeRAF = requestAnimationFrame(step);
+  }
+  step();
+}
+
+/* ─── Tab Switching ──────────────────────────────────────────────── */
+function switchTab(tab) {
+  activeTab = tab;
+  document.querySelectorAll('.tab-btn').forEach((b, i) => {
+    b.classList.toggle('active', ['history','trend','insights'][i] === tab);
+  });
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById(`tab-${tab}`).classList.add('active');
+
+  if (tab === 'trend' && trendChart) trendChart.update();
+}
+
+/* ─── History ────────────────────────────────────────────────────── */
+function renderHistory(history) {
+  const el = document.getElementById('historyBody');
+  if (!history.length) {
+    el.innerHTML = `<div class="history-empty"><span class="empty-icon">📋</span>No records yet.</div>`;
+    return;
+  }
+
+  const rows = [...history].reverse().map((r, i) => {
+    const col   = CAT_COLOR[r.cat];
+    const bg    = CAT_BG[r.cat];
+    const wDisp = unit === 'imperial' ? `${(r.weight/0.453592).toFixed(1)} lbs` : `${r.weight} kg`;
+    const hDisp = unit === 'imperial' ? `${(r.height/2.54).toFixed(1)} in` : `${r.height} cm`;
+    return `<tr>
+      <td>${r.date}</td>
+      <td>${wDisp}</td>
+      <td>${hDisp}</td>
+      <td style="font-weight:700;color:${col}">${r.bmi}</td>
+      <td><span class="cat-badge" style="color:${col};background:${bg}">${r.cat}</span></td>
+    </tr>`;
+  }).join('');
+
+  el.innerHTML = `
+    <table>
+      <thead><tr>
+        <th>Date</th><th>Weight</th><th>Height</th><th>BMI</th><th>Category</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+/* ─── Trend Chart ────────────────────────────────────────────────── */
+function renderTrend(history) {
+  const el = document.getElementById('trendBody');
+  if (history.length < 2) {
+    el.innerHTML = `<div class="chart-empty"><span class="empty-icon">📈</span>Need at least 2 records to show the trend.</div>`;
+    if (trendChart) { trendChart.destroy(); trendChart = null; }
+    return;
+  }
+
+  el.innerHTML = `<div class="chart-container"><canvas id="trendChart"></canvas></div>`;
+
+  if (trendChart) { trendChart.destroy(); trendChart = null; }
+
+  const labels = history.map(r => r.date);
+  const data   = history.map(r => r.bmi);
+
+  Chart.defaults.color = COLOR.sub;
+  Chart.defaults.font.family = "'Inter', sans-serif";
+
+  trendChart = new Chart(document.getElementById('trendChart'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'BMI',
+        data,
+        borderColor: COLOR.accent,
+        backgroundColor: 'rgba(99,102,241,.10)',
+        pointBackgroundColor: COLOR.accent2,
+        pointBorderColor: COLOR.card,
+        pointBorderWidth: 2,
+        pointRadius: 6,
+        pointHoverRadius: 8,
+        borderWidth: 2.5,
+        fill: true,
+        tension: 0.35,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: COLOR.card,
+          borderColor: COLOR.border,
+          borderWidth: 1,
+          titleColor: COLOR.text,
+          bodyColor: COLOR.sub,
+          padding: 10,
+          callbacks: {
+            label: ctx => `BMI: ${ctx.parsed.y}`,
+            afterLabel: ctx => categorize(ctx.parsed.y),
+          }
+        },
+        annotation: { /* zone lines via dataset */ }
+      },
+      scales: {
+        x: {
+          grid: { color: COLOR.border },
+          ticks: { maxRotation: 30, font: { size: 10 } }
+        },
+        y: {
+          grid: { color: COLOR.border },
+          ticks: { font: { size: 10 } },
+          title: { display: true, text: 'BMI', font: { size: 11 } }
+        }
+      }
+    }
+  });
+
+  /* Zone reference lines as extra datasets */
+  const n = history.length;
+  const zoneLabels = Array(n).fill('');
+  const makeZone = (val, col, label) => ({
+    label, data: Array(n).fill(val),
+    borderColor: col, borderDash: [5, 4],
+    borderWidth: 1, pointRadius: 0,
+    backgroundColor: 'transparent', fill: false,
+  });
+
+  trendChart.data.datasets.push(
+    makeZone(18.5, COLOR.blue,  'Underweight boundary'),
+    makeZone(25,   COLOR.green, 'Normal boundary'),
+    makeZone(30,   COLOR.amber, 'Overweight boundary'),
+  );
+  trendChart.update();
+}
+
+/* ─── Insights ───────────────────────────────────────────────────── */
+const TIPS_MAP = {
+  'Underweight': [
+    ['🥗', 'Increase calorie intake with nutrient-dense whole foods'],
+    ['🏋️', 'Add strength training to build lean muscle mass'],
+    ['🩺', 'Consult a dietitian for a personalised meal plan'],
+    ['💊', 'Check for any underlying health conditions with your doctor'],
+  ],
+  'Normal Weight': [
+    ['🚶', 'Maintain at least 150 min of moderate exercise per week'],
+    ['🥦', 'Keep eating a balanced diet rich in whole foods'],
+    ['💧', 'Stay well hydrated — aim for 8 glasses of water daily'],
+    ['😴', 'Prioritise 7–9 hours of quality sleep every night'],
+  ],
+  'Overweight': [
+    ['🚴', 'Add 30 min of cardio, 5 days per week'],
+    ['🍽️', 'Reduce processed foods, refined carbs, and added sugars'],
+    ['📱', 'Track your meals to stay mindful of portion sizes'],
+    ['🧘', 'Manage stress — cortisol can contribute to weight gain'],
+  ],
+  'Obese': [
+    ['🩺', 'Consult a healthcare professional for a structured plan'],
+    ['🚶', 'Start with low-impact exercise like walking or swimming'],
+    ['🥗', 'Focus on whole foods and reduce caloric density'],
+    ['📋', 'Set small, achievable milestones to build momentum'],
+  ],
+};
+
+function renderInsights(bmi, cat, wKg, hCm, history) {
+  const col = CAT_COLOR[cat];
+  const bg  = CAT_BG[cat];
+
+  const hwLow  = +(18.5 * ((hCm/100)**2)).toFixed(1);
+  const hwHigh = +(24.9 * ((hCm/100)**2)).toFixed(1);
+
+  let goalNote, goalIcon;
+  if (cat === 'Normal Weight') {
+    goalNote = 'You are in the healthy range!'; goalIcon = '✅';
+  } else if (bmi < 18.5) {
+    goalNote = `Gain ~${(hwLow - wKg).toFixed(1)} kg to reach healthy range`; goalIcon = '📈';
+  } else {
+    goalNote = `Lose ~${(wKg - hwHigh).toFixed(1)} kg to reach healthy range`; goalIcon = '📉';
+  }
+
+  const cards = [
+    { icon:'🎯', label:'Healthy Range',  val:`${hwLow}–${hwHigh} kg` },
+    { icon:'📊', label:'Your Status',    val:`${goalIcon} ${goalNote}` },
+    { icon:'📝', label:'Total Records',  val:`${history.length} entries` },
+    { icon:'⚖️', label:'Current BMI',    val:bmi },
+  ].map(c => `
+    <div class="insight-card">
+      <div class="insight-card-icon">${c.icon}</div>
+      <div class="insight-card-label">${c.label}</div>
+      <div class="insight-card-val">${c.val}</div>
+    </div>`).join('');
+
+  const tips = TIPS_MAP[cat].map(([icon, text]) => `
+    <div class="tip-item">
+      <span class="tip-icon">${icon}</span>
+      <span>${text}</span>
+    </div>`).join('');
+
+  document.getElementById('insightsBody').innerHTML = `
+    <div class="fade-in">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+        <div style="width:12px;height:12px;border-radius:50%;background:${col};flex-shrink:0"></div>
+        <span style="font-size:16px;font-weight:700;color:${col}">${cat}</span>
+        <span style="color:var(--sub);font-size:12px;">— BMI ${bmi}</span>
+      </div>
+      <div class="insights-grid">${cards}</div>
+      <div style="font-size:11px;font-weight:700;color:var(--sub);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Personalised Tips</div>
+      <div class="tips-list">${tips}</div>
+    </div>`;
+}
+
+/* ─── Toast ──────────────────────────────────────────────────────── */
+function showToast(title, body, col = '#6366F1') {
+  const el = document.getElementById('toast');
+  el.style.borderLeftColor = col;
+  document.getElementById('toastTitle').textContent = title;
+  document.getElementById('toastBody').textContent  = body;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 3500);
+}
+
+/* ─── Enter key ──────────────────────────────────────────────────── */
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter') calculate();
+});
+</script>
+</body>
+</html>
